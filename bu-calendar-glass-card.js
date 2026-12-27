@@ -13,7 +13,11 @@ const DEFAULT_CONFIG = {
   default_view: "week",
   week_start: "monday",
   show_description: true,
-  refresh_interval: 5
+  refresh_interval: 5,
+  glass_opacity: 88,
+  font_size: "medium",
+  day_height: "normal",
+  animations: true
 };
 
 class BUCalendarGlassCard extends HTMLElement {
@@ -87,7 +91,7 @@ class BUCalendarGlassCard extends HTMLElement {
     const end = new Date(); end.setFullYear(end.getFullYear()+1); end.setHours(23,59,59,999);
     const all = [];
     for (const cal of this._config.calendars || []) {
-      if (!cal.entity || !this._hass.states[cal.entity]) continue;
+      if (cal.enabled === false || !cal.entity || !this._hass.states[cal.entity]) continue;
       try {
         const params = `?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
         // Home Assistant's calendar REST endpoint returns an array; all-day
@@ -151,9 +155,15 @@ class BUCalendarGlassCard extends HTMLElement {
     const title = this._view==="year" ? String(d.getFullYear()) :
       this._view==="month" ? this._fmt(d,{month:"long",year:"numeric"}) :
       `KW ${this._weekNumber(d)} · ${this._fmt(this._startOfWeek(d),{day:"2-digit",month:"short"})} – ${this._fmt(new Date(this._startOfWeek(d).getTime()+6*86400000),{day:"2-digit",month:"short",year:"numeric"})}`;
+    const opacity = Math.min(100, Math.max(20, Number(this._config.glass_opacity ?? 88))) / 100;
+    const fontSize = ({small:"12px",medium:"14px",large:"16px"})[this._config.font_size] || "14px";
+    const dayHeight = ({compact:"58px",normal:"84px",large:"112px"})[this._config.day_height] || "84px";
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Arial)}
-      .shell{background:linear-gradient(135deg,rgba(35,42,58,.88),rgba(15,20,31,.82));border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,.22);backdrop-filter:blur(18px);overflow:hidden}
+      .shell{background:linear-gradient(135deg,rgba(35,42,58,var(--bu-opacity,.88)),rgba(15,20,31,calc(var(--bu-opacity,.88) - .06)));border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,.22);backdrop-filter:blur(18px);overflow:hidden;font-size:var(--bu-font,14px)}
+      .shell.animated{animation:buGlow 8s ease-in-out infinite alternate}
+      @keyframes buGlow{from{box-shadow:0 12px 32px rgba(0,0,0,.2)}to{box-shadow:0 14px 38px rgba(65,130,255,.16)}}
+      .day{min-height:var(--bu-day-height,84px)}
       .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
       .heading{font-size:21px;font-weight:700;letter-spacing:.2px}.sub{opacity:.65;font-size:12px;margin-top:3px}
       .actions,.tabs{display:flex;gap:6px;align-items:center}.btn{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit;border-radius:12px;padding:8px 11px;cursor:pointer;font-size:13px}
@@ -169,7 +179,7 @@ class BUCalendarGlassCard extends HTMLElement {
       .details{margin-top:17px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}.detailtitle{font-weight:700;margin-bottom:10px}.event{display:flex;gap:10px;padding:10px 11px;margin:7px 0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:13px}.stripe{width:4px;border-radius:5px;flex:none}.eventmain{min-width:0;flex:1}.eventname{font-weight:600}.meta{font-size:11px;opacity:.68;margin-top:3px}.empty{opacity:.6;font-size:13px;padding:12px 2px}
       @media(max-width:600px){.shell{padding:12px}.day{min-height:62px;padding:6px}.mini{display:none}.yeargrid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{font-size:18px}}
     </style>
-    <div class="shell">
+    <div class="shell ${this._config.animations === false ? "" : "animated"}" style="--bu-opacity:${opacity};--bu-font:${fontSize};--bu-day-height:${dayHeight}">
       <div class="top"><div><div class="heading">${this._esc(this._config.name||"BU Calendar")}</div><div class="sub">Google Kalender · Familie · Feiertage · Geburtstage</div></div>
         <div class="tabs">${["week","month","year"].map(v=>`<button class="btn ${this._view===v?"active":""}" data-view="${v}">${v==="week"?"Woche":v==="month"?"Monat":"Jahr"}</button>`).join("")}</div>
       </div>
@@ -215,31 +225,107 @@ class BUCalendarGlassCard extends HTMLElement {
 }
 
 class BUCalendarGlassCardEditor extends HTMLElement {
-  setConfig(config){this._config=config;this._render();}
-  set hass(hass){this._hass=hass;this._render();}
-  _render(){
-    if(!this._config)return;
-    const c=this._config;
-    this.innerHTML=`<style>
-      .wrap{display:grid;gap:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
-      label{display:block;font-size:12px;opacity:.75;margin-bottom:4px}input,select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
-      .cal{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:end;padding:10px;border:1px solid var(--divider-color);border-radius:10px}
-    </style><div class="wrap">
-      <div><label>Kartenname</label><input id="name" value="${this._esc(c.name||"BU Calendar")}"></div>
-      <div class="row"><div><label>Standardansicht</label><select id="view"><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div>
-      <div><label>Wochenstart</label><select id="week"><option value="monday">Montag</option><option value="sunday">Sonntag</option></select></div></div>
-      <div><label>Kalender und Farben</label>${(c.calendars||DEFAULT_CONFIG.calendars).map((cal,i)=>`<div class="cal"><div><label>${this._esc(cal.name||cal.entity)}</label><input data-entity="${i}" value="${this._esc(cal.entity||"")}" placeholder="calendar.entity"></div><div><label>Farbe</label><input data-color="${i}" type="color" value="${/^#[0-9a-f]{6}$/i.test(cal.color||"")?cal.color:"#3988ff"}"></div></div>`).join("")}</div>
-      <div><label>Aktualisierung (Minuten)</label><input id="refresh" type="number" min="1" max="60" value="${Number(c.refresh_interval||5)}"></div>
+  setConfig(config) {
+    this._config = {
+      ...DEFAULT_CONFIG,
+      ...config,
+      calendars: (config.calendars || DEFAULT_CONFIG.calendars).map((cal, i) => ({
+        ...DEFAULT_CONFIG.calendars[i], ...cal
+      }))
+    };
+    this._render();
+  }
+  set hass(hass) { this._hass = hass; }
+  _render() {
+    if (!this._config) return;
+    const c = this._config;
+    this.innerHTML = `<style>
+      .wrap{display:grid;gap:14px;color:var(--primary-text-color)}
+      .section{border:1px solid var(--divider-color);border-radius:12px;padding:12px;display:grid;gap:10px}
+      .section h3{font-size:14px;margin:0;font-weight:650}
+      .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+      label{display:block;font-size:12px;opacity:.78;margin-bottom:5px}
+      input:not([type=checkbox]):not([type=color]),select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
+      input[type=color]{width:100%;height:36px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);padding:3px}
+      input[type=range]{width:100%}
+      .cal{display:grid;grid-template-columns:minmax(0,1fr) 84px 54px;gap:8px;align-items:end;padding:10px;border:1px solid var(--divider-color);border-radius:10px}
+      .toggle{display:flex;align-items:center;gap:8px;font-size:13px}
+      .hint{font-size:11px;opacity:.65}
+      @media(max-width:500px){.row{grid-template-columns:1fr}.cal{grid-template-columns:minmax(0,1fr) 70px}}
+    </style>
+    <div class="wrap">
+      <div class="section">
+        <h3>Allgemein</h3>
+        <div><label>Kartenname</label><input id="name" value="${this._esc(c.name || "BU Calendar")}"></div>
+        <div class="row">
+          <div><label>Standardansicht</label><select id="view"><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div>
+          <div><label>Wochenstart</label><select id="week"><option value="monday">Montag</option><option value="sunday">Sonntag</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Aktualisierung (Minuten)</label><input id="refresh" type="number" min="1" max="60" value="${Number(c.refresh_interval || 5)}"></div>
+          <div><label>Schriftgröße</label><select id="font"><option value="small">Klein</option><option value="medium">Mittel</option><option value="large">Groß</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Höhe der Tagesfelder</label><select id="dayheight"><option value="compact">Kompakt</option><option value="normal">Normal</option><option value="large">Groß</option></select></div>
+          <div class="toggle"><input id="description" type="checkbox" ${c.show_description !== false ? "checked" : ""}><label for="description">Terminbeschreibung anzeigen</label></div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Kalender und Farben</h3>
+        ${(c.calendars || DEFAULT_CONFIG.calendars).map((cal, i) => `<div class="cal">
+          <div><label>Kalendername</label><input data-name="${i}" value="${this._esc(cal.name || "")}"><label style="margin-top:7px">Entity-ID</label><input data-entity="${i}" value="${this._esc(cal.entity || "")}" placeholder="calendar.mein_kalender"></div>
+          <div><label>Farbe</label><input data-color="${i}" type="color" value="${/^#[0-9a-f]{6}$/i.test(cal.color || "") ? cal.color : "#3988ff"}"></div>
+          <div class="toggle"><input data-enabled="${i}" type="checkbox" ${cal.enabled !== false ? "checked" : ""}><label>Aktiv</label></div>
+        </div>`).join("")}
+      </div>
+      <div class="section">
+        <h3>Darstellung</h3>
+        <div><label>Glas-Transparenz: <strong id="opacity-value">${Number(c.glass_opacity ?? 88)}%</strong></label><input id="opacity" type="range" min="20" max="100" step="1" value="${Number(c.glass_opacity ?? 88)}"></div>
+        <label class="toggle"><input id="animations" type="checkbox" ${c.animations !== false ? "checked" : ""}> Dezente Glas-Animation aktivieren</label>
+      </div>
     </div>`;
-    this.querySelector("#view").value=c.default_view||"week";this.querySelector("#week").value=c.week_start||"monday";
-    this.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",()=>this._changed()));
+    this.querySelector("#view").value = c.default_view || "week";
+    this.querySelector("#week").value = c.week_start || "monday";
+    this.querySelector("#font").value = c.font_size || "medium";
+    this.querySelector("#dayheight").value = c.day_height || "normal";
+    this.querySelectorAll("input,select").forEach(el => {
+      el.addEventListener("input", () => {
+        if (el.id === "opacity") this.querySelector("#opacity-value").textContent = `${el.value}%`;
+        this._changed();
+      });
+      el.addEventListener("change", () => this._changed());
+    });
   }
-  _changed(){
-    const next={...this._config,name:this.querySelector("#name").value,default_view:this.querySelector("#view").value,week_start:this.querySelector("#week").value,refresh_interval:Number(this.querySelector("#refresh").value)||5};
-    next.calendars=(this._config.calendars||DEFAULT_CONFIG.calendars).map((cal,i)=>({...cal,entity:this.querySelector(`[data-entity="${i}"]`)?.value||cal.entity,color:this.querySelector(`[data-color="${i}"]`)?.value||cal.color}));
-    this._config=next;this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:next},bubbles:true,composed:true}));
+  _changed() {
+    const next = {
+      ...this._config,
+      name: this.querySelector("#name").value,
+      default_view: this.querySelector("#view").value,
+      week_start: this.querySelector("#week").value,
+      refresh_interval: Number(this.querySelector("#refresh").value) || 5,
+      font_size: this.querySelector("#font").value,
+      day_height: this.querySelector("#dayheight").value,
+      show_description: this.querySelector("#description").checked,
+      glass_opacity: Number(this.querySelector("#opacity").value),
+      animations: this.querySelector("#animations").checked
+    };
+    next.calendars = (this._config.calendars || DEFAULT_CONFIG.calendars).map((cal, i) => ({
+      ...cal,
+      name: this.querySelector(`[data-name="${i}"]`)?.value || cal.name,
+      entity: this.querySelector(`[data-entity="${i}"]`)?.value || cal.entity,
+      color: this.querySelector(`[data-color="${i}"]`)?.value || cal.color,
+      enabled: this.querySelector(`[data-enabled="${i}"]`)?.checked !== false
+    }));
+    this._config = next;
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      detail: { config: next }, bubbles: true, composed: true
+    }));
   }
-  _esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  _esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
 }
 customElements.define("bu-calendar-glass-card",BUCalendarGlassCard);
 customElements.define("bu-calendar-glass-card-editor",BUCalendarGlassCardEditor);

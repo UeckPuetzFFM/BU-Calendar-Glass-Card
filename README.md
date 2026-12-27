@@ -1,10 +1,19 @@
-# BU Calendar Glass Card — v1.0.4
+# BU Calendar Glass Card — v1.1.0
 
-## Fehlerkorrektur
-In v1.0.3 waren die regulären Ausdrücke für reine Datumswerte versehentlich doppelt maskiert. Dadurch wurde `YYYY-MM-DD` nicht als Ganztagsdatum erkannt und das exklusive Enddatum nicht korrekt verarbeitet. In v1.0.4 ist diese Erkennung korrigiert.
+## Visueller Card Editor erweitert
+- Kalendername und Entity-ID bearbeiten
+- Kalender einzeln aktivieren/deaktivieren
+- Individuelle Farbe je Kalender auswählen
+- Glas-Transparenz einstellen
+- Schriftgröße und Höhe der Tagesfelder einstellen
+- Animationen ein-/ausschalten
+- Terminbeschreibungen ein-/ausschalten
+- Standardansicht, Wochenstart und Aktualisierungsintervall
 
-## Aktualisierung
-1. Ersetze `bu-calendar-glass-card.js` in `/config/www/`.
-2. Ressourcen-Eintrag unverändert lassen.
-3. Browser mit `Cmd` + `Shift` + `R` neu laden.
-4. Kalender prüfen: Ein eintägiger Ganztagstermin sollte nur am Startdatum erscheinen.
+## Installation
+1. Ersetze `bu-calendar-glass-card.js` unter `/config/www/`.
+2. Ressourcen-Eintrag `/local/bu-calendar-glass-card.js` unverändert lassen.
+3. Browser vollständig neu laden (`Cmd` + `Shift` + `R`).
+4. Karte bearbeiten und Einstellungen im visuellen Editor anpassen.
+
+Deine Kalender-Entity-IDs bleiben erhalten. Die bisherigen Werte werden als Standard übernommen.

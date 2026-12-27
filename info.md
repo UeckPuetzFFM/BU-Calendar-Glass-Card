@@ -1,3 +1,3 @@
 # BU Calendar Glass Card
 
-Version 1.0.4: Ganztagsdatum-RegEx korrigiert.
+Version 1.1.0: Erweiterter visueller Card Editor.
