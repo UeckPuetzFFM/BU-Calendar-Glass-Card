@@ -1,14 +1,17 @@
-# BU Calendar Glass Card — v1.0.1
+# BU Calendar Glass Card — v1.0.2
 
-Korrektur der ersten Version: Home Assistant kann den visuellen Editor jetzt über `getConfigElement()` erkennen.
+Fehlerkorrektur für das Laden von Terminen.
 
-## Installation / Aktualisierung
-1. Ersetze die bisherige Datei `bu-calendar-glass-card.js` in `/config/www/` durch die Datei aus diesem ZIP.
-2. Prüfe unter **Einstellungen → Dashboards → Ressourcen**, dass `/local/bu-calendar-glass-card.js` als **JavaScript-Modul** eingetragen ist.
-3. Lade Home Assistant im Browser mit einem vollständigen Neuladen neu (Mac: `Cmd` + `Shift` + `R`).
-4. Öffne die Karte im Dashboard-Editor. Der visuelle Editor sollte nun verfügbar sein.
+## Änderung
+Die Karte ruft Termine jetzt über Home Assistants Kalender-REST-Endpunkt `/api/calendars/<entity_id>?start=...&end=...` ab und normalisiert sowohl Ganztags- als auch Uhrzeit-Termine. Die vorherige Fassung verwendete eine nicht passende WebSocket-Anfrage.
 
-## Beispielkonfiguration
+## Aktualisierung
+1. Ersetze `bu-calendar-glass-card.js` in `/config/www/` durch die Datei aus diesem ZIP.
+2. Der Ressourcen-Eintrag bleibt `/local/bu-calendar-glass-card.js` (JavaScript-Modul).
+3. Browser hart neu laden: `Cmd` + `Shift` + `R`.
+4. Dashboard erneut öffnen und auf Termine prüfen.
+
+## Konfiguration
 ```yaml
 type: custom:bu-calendar-glass-card
 name: BU Calendar
@@ -27,4 +30,4 @@ calendars:
     color: "#a76bff"
 ```
 
-Hinweis: Dies ist weiterhin eine Testversion. Vor einer HACS-Veröffentlichung sollten die Kalender-WebSocket-Abfragen und Editor-Funktionen noch auf der konkreten Home Assistant-Version getestet werden.
+Dies bleibt eine Testversion. Bitte nach dem Update die Browser-Konsole und Home-Assistant-Protokolle prüfen, falls weiterhin keine Termine erscheinen.

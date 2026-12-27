@@ -83,14 +83,22 @@ class BUCalendarGlassCard extends HTMLElement {
     for (const cal of this._config.calendars || []) {
       if (!cal.entity || !this._hass.states[cal.entity]) continue;
       try {
-        const result = await this._hass.callWS({
-          type: "calendar/list_events", entity_id: cal.entity,
-          start_date_time: start.toISOString(), end_date_time: end.toISOString()
+        const params = `?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
+        // Home Assistant's calendar REST endpoint returns an array; all-day
+        // events use start.date/end.date, timed events use start.dateTime/end.dateTime.
+        const result = await this._hass.callApi("GET", `calendars/${encodeURIComponent(cal.entity)}${params}`);
+        (Array.isArray(result) ? result : []).forEach(ev => {
+          const startValue = ev.start?.dateTime || ev.start?.date || ev.start;
+          const endValue = ev.end?.dateTime || ev.end?.date || ev.end;
+          all.push({
+            ...ev,
+            start: startValue,
+            end: endValue,
+            entity: cal.entity,
+            calendarName: cal.name || cal.entity,
+            color: cal.color || "#3988ff"
+          });
         });
-        (result.events || []).forEach(ev => all.push({
-          ...ev, entity: cal.entity, calendarName: cal.name || cal.entity,
-          color: cal.color || "#3988ff"
-        }));
       } catch (err) {
         console.warn("BU Calendar: Termine konnten nicht geladen werden", cal.entity, err);
       }
