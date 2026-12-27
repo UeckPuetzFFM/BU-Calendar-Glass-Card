@@ -1,7 +1,7 @@
 /* BU Calendar Glass Card - v1.0.0
  * Home Assistant Lovelace custom card
  */
-const CARD_VERSION = "1.0.3";
+const CARD_VERSION = "1.0.4";
 const DEFAULT_CONFIG = {
   type: "custom:bu-calendar-glass-card",
   name: "BU Calendar",
@@ -64,7 +64,7 @@ class BUCalendarGlassCard extends HTMLElement {
     if (!value) return new Date();
     // Google Calendar all-day dates are YYYY-MM-DD and represent local
     // calendar dates, not UTC instants. Parse them as local midnight.
-    if (typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
       const [y, m, d] = value.split("-").map(Number);
       return new Date(y, m - 1, d, 0, 0, 0, 0);
     }
@@ -128,8 +128,8 @@ class BUCalendarGlassCard extends HTMLElement {
 
       // For all-day events Google uses an exclusive end date. For example,
       // 24 Dec -> 25 Dec means the event belongs only to 24 Dec.
-      if (typeof startValue === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(startValue) &&
-          typeof endValue === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(endValue)) {
+      if (typeof startValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(startValue) &&
+          typeof endValue === "string" && /^\d{4}-\d{2}-\d{2}$/.test(endValue)) {
         return key >= startKey && key < endValue;
       }
 
