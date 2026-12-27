@@ -1,0 +1,208 @@
+/* BU Calendar Glass Card - v1.0.0
+ * Home Assistant Lovelace custom card
+ */
+const CARD_VERSION = "1.0.0";
+const DEFAULT_CONFIG = {
+  type: "custom:bu-calendar-glass-card",
+  name: "BU Calendar",
+  calendars: [
+    { entity: "calendar.familie_ueckert", name: "Familie ueckert", color: "#3988ff" },
+    { entity: "calendar.feiertage_in_deutschland", name: "Feiertage", color: "#35c979" },
+    { entity: "calendar.geburtstage", name: "Geburtstage", color: "#a76bff" }
+  ],
+  default_view: "week",
+  week_start: "monday",
+  show_description: true,
+  refresh_interval: 5
+};
+
+class BUCalendarGlassCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"});
+    this._config = null;
+    this._hass = null;
+    this._events = [];
+    this._selectedDate = this._dateKey(new Date());
+    this._view = "week";
+    this._loading = false;
+    this._lastFetch = 0;
+  }
+  setConfig(config) {
+    if (!config) throw new Error("Bitte eine Konfiguration angeben.");
+    this._config = { ...DEFAULT_CONFIG, ...config };
+    this._config.calendars = (config.calendars || DEFAULT_CONFIG.calendars).map((c, i) => ({
+      ...DEFAULT_CONFIG.calendars[i], ...c
+    }));
+    this._view = config.default_view || "week";
+    this._render();
+  }
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+    this._fetchEvents();
+  }
+  getCardSize() { return 7; }
+  _dateKey(d) {
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  }
+  _parseDate(value) {
+    if (!value) return new Date();
+    const d = new Date(value);
+    return isNaN(d) ? new Date() : d;
+  }
+  _startOfWeek(d) {
+    const x = new Date(d); x.setHours(0,0,0,0);
+    const day = x.getDay();
+    const offset = this._config.week_start === "sunday" ? -day : -(day + 6) % 7;
+    x.setDate(x.getDate()+offset); return x;
+  }
+  async _fetchEvents() {
+    if (!this._hass || !this._config || this._loading) return;
+    const now = Date.now();
+    const mins = Number(this._config.refresh_interval || 5);
+    if (now - this._lastFetch < mins*60*1000) return;
+    this._loading = true; this._lastFetch = now;
+    const start = new Date(); start.setMonth(start.getMonth()-1); start.setHours(0,0,0,0);
+    const end = new Date(); end.setFullYear(end.getFullYear()+1); end.setHours(23,59,59,999);
+    const all = [];
+    for (const cal of this._config.calendars || []) {
+      if (!cal.entity || !this._hass.states[cal.entity]) continue;
+      try {
+        const result = await this._hass.callWS({
+          type: "calendar/list_events", entity_id: cal.entity,
+          start_date_time: start.toISOString(), end_date_time: end.toISOString()
+        });
+        (result.events || []).forEach(ev => all.push({
+          ...ev, entity: cal.entity, calendarName: cal.name || cal.entity,
+          color: cal.color || "#3988ff"
+        }));
+      } catch (err) {
+        console.warn("BU Calendar: Termine konnten nicht geladen werden", cal.entity, err);
+      }
+    }
+    this._events = all.sort((a,b)=>this._parseDate(a.start).getTime()-this._parseDate(b.start).getTime());
+    this._loading = false; this._render();
+  }
+  _move(delta) {
+    const d = this._parseDate(this._selectedDate);
+    if (this._view === "week") d.setDate(d.getDate()+delta*7);
+    else if (this._view === "month") d.setMonth(d.getMonth()+delta);
+    else d.setFullYear(d.getFullYear()+delta);
+    this._selectedDate = this._dateKey(d); this._render();
+  }
+  _eventsForDay(key) {
+    return this._events.filter(e => {
+      const s=this._dateKey(this._parseDate(e.start));
+      const end=this._parseDate(e.end || e.start); end.setMilliseconds(end.getMilliseconds()-1);
+      const en=this._dateKey(end);
+      return key >= s && key <= en;
+    });
+  }
+  _fmt(d, opts) { return new Intl.DateTimeFormat("de-DE", opts).format(d); }
+  _eventTime(e) {
+    const d=this._parseDate(e.start);
+    return String(e.start || "").length <= 10 ? "Ganztägig" : this._fmt(d,{hour:"2-digit",minute:"2-digit"});
+  }
+  _render() {
+    if (!this.shadowRoot || !this._config) return;
+    const d=this._parseDate(this._selectedDate);
+    const title = this._view==="year" ? String(d.getFullYear()) :
+      this._view==="month" ? this._fmt(d,{month:"long",year:"numeric"}) :
+      `KW ${this._weekNumber(d)} · ${this._fmt(this._startOfWeek(d),{day:"2-digit",month:"short"})} – ${this._fmt(new Date(this._startOfWeek(d).getTime()+6*86400000),{day:"2-digit",month:"short",year:"numeric"})}`;
+    this.shadowRoot.innerHTML = `<style>
+      :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Arial)}
+      .shell{background:linear-gradient(135deg,rgba(35,42,58,.88),rgba(15,20,31,.82));border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,.22);backdrop-filter:blur(18px);overflow:hidden}
+      .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .heading{font-size:21px;font-weight:700;letter-spacing:.2px}.sub{opacity:.65;font-size:12px;margin-top:3px}
+      .actions,.tabs{display:flex;gap:6px;align-items:center}.btn{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit;border-radius:12px;padding:8px 11px;cursor:pointer;font-size:13px}
+      .btn.active{background:rgba(90,150,255,.24);border-color:rgba(100,160,255,.5)}
+      .nav{display:flex;align-items:center;gap:8px;margin:17px 0 12px}.period{font-weight:600;flex:1;text-align:center;text-transform:capitalize}
+      .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.dow{text-align:center;font-size:11px;opacity:.65;padding:5px}
+      .day{min-height:84px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);border-radius:13px;padding:8px;cursor:pointer;min-width:0}
+      .day.selected{outline:2px solid rgba(100,165,255,.85);background:rgba(65,125,230,.16)}
+      .day.today .num{color:#8dbbff;font-weight:800}.num{font-size:13px}.dots{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}.dot{width:7px;height:7px;border-radius:50%}
+      .mini{font-size:10px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+      .monthgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.monthgrid .day{min-height:66px}
+      .yeargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.monthbox{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);border-radius:14px;padding:10px;cursor:pointer}.monthbox strong{display:block;text-transform:capitalize;margin-bottom:7px}.monthdays{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.monthdays span{font-size:9px;text-align:center;opacity:.72;padding:2px 0}.monthdays .has{color:#9bc2ff;font-weight:bold}
+      .details{margin-top:17px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}.detailtitle{font-weight:700;margin-bottom:10px}.event{display:flex;gap:10px;padding:10px 11px;margin:7px 0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:13px}.stripe{width:4px;border-radius:5px;flex:none}.eventmain{min-width:0;flex:1}.eventname{font-weight:600}.meta{font-size:11px;opacity:.68;margin-top:3px}.empty{opacity:.6;font-size:13px;padding:12px 2px}
+      @media(max-width:600px){.shell{padding:12px}.day{min-height:62px;padding:6px}.mini{display:none}.yeargrid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{font-size:18px}}
+    </style>
+    <div class="shell">
+      <div class="top"><div><div class="heading">${this._esc(this._config.name||"BU Calendar")}</div><div class="sub">Google Kalender · Familie · Feiertage · Geburtstage</div></div>
+        <div class="tabs">${["week","month","year"].map(v=>`<button class="btn ${this._view===v?"active":""}" data-view="${v}">${v==="week"?"Woche":v==="month"?"Monat":"Jahr"}</button>`).join("")}</div>
+      </div>
+      <div class="nav"><button class="btn" data-move="-1">‹</button><div class="period">${title}</div><button class="btn" data-move="1">›</button><button class="btn" data-today>Heute</button></div>
+      <div id="calendar">${this._view==="year"?this._renderYear(d):this._renderGrid(d)}</div>
+      <div class="details"><div class="detailtitle">Termine am ${this._fmt(d,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>${this._renderDetails(this._selectedDate)}</div>
+    </div>`;
+    this.shadowRoot.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{this._view=b.dataset.view;this._render();}));
+    this.shadowRoot.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>this._move(Number(b.dataset.move))));
+    this.shadowRoot.querySelector("[data-today]").addEventListener("click",()=>{this._selectedDate=this._dateKey(new Date());this._render();});
+    this.shadowRoot.querySelectorAll("[data-date]").forEach(b=>b.addEventListener("click",()=>{this._selectedDate=b.dataset.date;this._render();}));
+    this.shadowRoot.querySelectorAll("[data-month]").forEach(b=>b.addEventListener("click",()=>{const x=new Date(d);x.setMonth(Number(b.dataset.month));this._selectedDate=this._dateKey(x);this._view="month";this._render();}));
+  }
+  _renderGrid(d) {
+    let start, count;
+    if(this._view==="week"){start=this._startOfWeek(d);count=7;}
+    else {start=new Date(d.getFullYear(),d.getMonth(),1);start.setDate(start.getDate()-((start.getDay()+6)%7));count=42;}
+    let out=`<div class="grid">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(x=>`<div class="dow">${x}</div>`).join("")}</div><div class="${this._view==="month"?"monthgrid":"grid"}">`;
+    for(let i=0;i<count;i++){const day=new Date(start);day.setDate(start.getDate()+i);const key=this._dateKey(day), ev=this._eventsForDay(key);
+      const selected=key===this._selectedDate, today=key===this._dateKey(new Date());
+      const previews=ev.slice(0,this._view==="week"?2:1).map(e=>`<div class="mini">${this._esc(e.summary||"Termin")}</div>`).join("");
+      out+=`<button class="day ${selected?"selected":""} ${today?"today":""}" data-date="${key}"><div class="num">${day.getDate()}</div><div class="dots">${ev.slice(0,5).map(e=>`<i class="dot" style="background:${this._safeColor(e.color)}"></i>`).join("")}</div>${previews}</button>`;
+    }
+    return out+"</div>";
+  }
+  _renderYear(d) {
+    let out='<div class="yeargrid">';
+    for(let m=0;m<12;m++){const first=new Date(d.getFullYear(),m,1), days=new Date(d.getFullYear(),m+1,0).getDate(), offset=(first.getDay()+6)%7;
+      out+=`<button class="monthbox" data-month="${m}"><strong>${this._fmt(first,{month:"long"})}</strong><div class="monthdays">`;
+      for(let i=0;i<offset;i++)out+="<span></span>";
+      for(let day=1;day<=days;day++){const key=this._dateKey(new Date(d.getFullYear(),m,day));out+=`<span class="${this._eventsForDay(key).length?"has":""}">${day}</span>`;}
+      out+="</div></button>";
+    } return out+"</div>";
+  }
+  _renderDetails(key) {
+    const ev=this._eventsForDay(key);
+    if(!ev.length)return '<div class="empty">Keine Termine an diesem Tag.</div>';
+    return ev.map(e=>`<div class="event"><div class="stripe" style="background:${this._safeColor(e.color)}"></div><div class="eventmain"><div class="eventname">${this._esc(e.summary||"Termin")}</div><div class="meta">${this._eventTime(e)} · ${this._esc(e.calendarName)}</div>${this._config.show_description&&e.description?`<div class="meta">${this._esc(e.description)}</div>`:""}</div></div>`).join("");
+  }
+  _weekNumber(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-y)/86400000)+1)/7);}
+  _safeColor(c){return /^#[0-9a-f]{6}$/i.test(c||"")?c:"#3988ff";}
+  _esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+}
+
+class BUCalendarGlassCardEditor extends HTMLElement {
+  setConfig(config){this._config=config;this._render();}
+  set hass(hass){this._hass=hass;this._render();}
+  _render(){
+    if(!this._config)return;
+    const c=this._config;
+    this.innerHTML=`<style>
+      .wrap{display:grid;gap:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+      label{display:block;font-size:12px;opacity:.75;margin-bottom:4px}input,select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
+      .cal{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:end;padding:10px;border:1px solid var(--divider-color);border-radius:10px}
+    </style><div class="wrap">
+      <div><label>Kartenname</label><input id="name" value="${this._esc(c.name||"BU Calendar")}"></div>
+      <div class="row"><div><label>Standardansicht</label><select id="view"><option value="week">Woche</option><option value="month">Monat</option><option value="year">Jahr</option></select></div>
+      <div><label>Wochenstart</label><select id="week"><option value="monday">Montag</option><option value="sunday">Sonntag</option></select></div></div>
+      <div><label>Kalender und Farben</label>${(c.calendars||DEFAULT_CONFIG.calendars).map((cal,i)=>`<div class="cal"><div><label>${this._esc(cal.name||cal.entity)}</label><input data-entity="${i}" value="${this._esc(cal.entity||"")}" placeholder="calendar.entity"></div><div><label>Farbe</label><input data-color="${i}" type="color" value="${/^#[0-9a-f]{6}$/i.test(cal.color||"")?cal.color:"#3988ff"}"></div></div>`).join("")}</div>
+      <div><label>Aktualisierung (Minuten)</label><input id="refresh" type="number" min="1" max="60" value="${Number(c.refresh_interval||5)}"></div>
+    </div>`;
+    this.querySelector("#view").value=c.default_view||"week";this.querySelector("#week").value=c.week_start||"monday";
+    this.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",()=>this._changed()));
+  }
+  _changed(){
+    const next={...this._config,name:this.querySelector("#name").value,default_view:this.querySelector("#view").value,week_start:this.querySelector("#week").value,refresh_interval:Number(this.querySelector("#refresh").value)||5};
+    next.calendars=(this._config.calendars||DEFAULT_CONFIG.calendars).map((cal,i)=>({...cal,entity:this.querySelector(`[data-entity="${i}"]`)?.value||cal.entity,color:this.querySelector(`[data-color="${i}"]`)?.value||cal.color}));
+    this._config=next;this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:next},bubbles:true,composed:true}));
+  }
+  _esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+}
+customElements.define("bu-calendar-glass-card",BUCalendarGlassCard);
+customElements.define("bu-calendar-glass-card-editor",BUCalendarGlassCardEditor);
+window.customCards=window.customCards||[];
+window.customCards.push({type:"bu-calendar-glass-card",name:"BU Calendar Glass Card",description:"Glassmorphism Kalenderkarte mit Wochen-, Monats- und Jahresansicht.",preview:true});
+console.info(`%c BU Calendar Glass Card %c ${CARD_VERSION} `,"background:#3988ff;color:white;font-weight:bold","background:#222;color:#fff");
