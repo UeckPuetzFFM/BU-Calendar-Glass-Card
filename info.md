@@ -1,3 +1,3 @@
 # BU Calendar Glass Card
 
-Testversion 1.0.2: Kalender-Terminabruf über Home Assistant REST Kalender-Endpunkt korrigiert.
+Version 1.0.3: Fix für lokale Ganztagsdaten und exklusive Enddaten.
