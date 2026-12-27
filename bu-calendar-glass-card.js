@@ -1,7 +1,7 @@
 /* BU Calendar Glass Card - v1.0.0
  * Home Assistant Lovelace custom card
  */
-const CARD_VERSION = "1.0.4";
+const CARD_VERSION = "1.3.0";
 const DEFAULT_CONFIG = {
   type: "custom:bu-calendar-glass-card",
   name: "BU Calendar",
@@ -178,6 +178,60 @@ class BUCalendarGlassCard extends HTMLElement {
       .yeargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.monthbox{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);border-radius:14px;padding:10px;cursor:pointer}.monthbox strong{display:block;text-transform:capitalize;margin-bottom:7px}.monthdays{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.monthdays span{font-size:9px;text-align:center;opacity:.72;padding:2px 0}.monthdays .has{color:#9bc2ff;font-weight:bold}
       .details{margin-top:17px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}.detailtitle{font-weight:700;margin-bottom:10px}.event{display:flex;gap:10px;padding:10px 11px;margin:7px 0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:13px}.stripe{width:4px;border-radius:5px;flex:none}.eventmain{min-width:0;flex:1}.eventname{font-weight:600}.meta{font-size:11px;opacity:.68;margin-top:3px}.empty{opacity:.6;font-size:13px;padding:12px 2px}
       @media(max-width:600px){.shell{padding:12px}.day{min-height:62px;padding:6px}.mini{display:none}.yeargrid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{font-size:18px}}
+      /* BU Home Dashboard inspired warm smoked-glass design */
+      .shell{
+        background:
+          radial-gradient(ellipse at 10% 0%,rgba(255,205,151,.13),transparent 42%),
+          radial-gradient(ellipse at 92% 8%,rgba(255,157,83,.10),transparent 38%),
+          linear-gradient(135deg,rgba(75,67,60,var(--bu-opacity,.88)),rgba(35,32,31,calc(var(--bu-opacity,.88) - .05)));
+        border:1px solid rgba(235,220,203,.30);
+        box-shadow:0 18px 48px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.15);
+        backdrop-filter:blur(20px) saturate(125%);
+      }
+      .shell:before{
+        content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+        background:linear-gradient(120deg,rgba(255,245,226,.09),transparent 32%,transparent 68%,rgba(255,185,120,.05));
+      }
+      .shell>*{position:relative}
+      .heading{color:#f5f0e9;letter-spacing:-.35px;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+      .sub{color:rgba(238,229,217,.68)}
+      .btn{
+        color:#f0ece6;border:1px solid rgba(238,225,207,.24);
+        background:linear-gradient(145deg,rgba(83,75,68,.65),rgba(35,32,31,.72));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 4px 12px rgba(0,0,0,.12);
+        transition:all .18s ease;
+      }
+      .btn:hover{border-color:rgba(255,193,128,.55);box-shadow:0 0 14px rgba(255,168,75,.12);transform:translateY(-1px)}
+      .btn.active{
+        color:#fff4e5;background:linear-gradient(135deg,rgba(197,123,55,.38),rgba(91,72,61,.7));
+        border-color:rgba(255,184,105,.65);box-shadow:0 0 14px rgba(255,159,61,.12),inset 0 1px 0 rgba(255,255,255,.12)
+      }
+      .period{color:#f4eee6;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+      .dow{color:rgba(239,231,220,.68);letter-spacing:.35px}
+      .day{
+        position:relative;overflow:hidden;
+        border:1px solid rgba(237,224,208,.19);
+        background:linear-gradient(145deg,rgba(111,101,91,.38),rgba(47,44,43,.52));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 4px 12px rgba(0,0,0,.10);
+        transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease;
+      }
+      .day:hover{border-color:rgba(255,191,119,.55);background:linear-gradient(145deg,rgba(130,111,91,.46),rgba(57,48,42,.62));box-shadow:0 0 16px rgba(255,174,91,.12);transform:translateY(-1px)}
+      .day.selected{outline:none;border-color:#e5a65f;background:linear-gradient(145deg,rgba(164,112,65,.42),rgba(57,48,43,.7));box-shadow:0 0 0 1px rgba(238,178,111,.3),0 0 18px rgba(255,165,73,.16),inset 0 0 16px rgba(255,205,145,.06)}
+      .day.today .num{color:#ffc06d;text-shadow:0 0 10px rgba(255,174,76,.38)}
+      .num{color:#f1ece5;font-weight:600}
+      .dot{box-shadow:0 0 7px currentColor}
+      .mini{color:#eee4d8;opacity:.92}
+      .monthbox{border:1px solid rgba(237,224,208,.19);background:linear-gradient(145deg,rgba(111,101,91,.38),rgba(47,44,43,.52));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+      .monthbox:hover{border-color:rgba(255,191,119,.55);box-shadow:0 0 16px rgba(255,174,91,.12)}
+      .monthdays .has{color:#ffc06d;text-shadow:0 0 8px rgba(255,174,76,.25)}
+      .details{border-top-color:rgba(237,224,208,.2)}
+      .detailtitle{color:#f4eee6}
+      .event{background:linear-gradient(110deg,rgba(105,93,81,.40),rgba(42,39,37,.55));border:1px solid rgba(237,224,208,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+      .eventname{color:#f6f0e8}
+      .meta{color:rgba(238,229,217,.68)}
+      .empty{color:rgba(238,229,217,.62)}
+      @media(prefers-reduced-motion:reduce){.shell.animated{animation:none}.btn,.day,.monthbox{transition:none}}
+
     </style>
     <div class="shell ${this._config.animations === false ? "" : "animated"}" style="--bu-opacity:${opacity};--bu-font:${fontSize};--bu-day-height:${dayHeight}">
       <div class="top"><div><div class="heading">${this._esc(this._config.name||"BU Calendar")}</div><div class="sub">Google Kalender · Familie · Feiertage · Geburtstage</div></div>
@@ -207,12 +261,28 @@ class BUCalendarGlassCard extends HTMLElement {
   }
   _renderYear(d) {
     let out='<div class="yeargrid">';
-    for(let m=0;m<12;m++){const first=new Date(d.getFullYear(),m,1), days=new Date(d.getFullYear(),m+1,0).getDate(), offset=(first.getDay()+6)%7;
-      out+=`<button class="monthbox" data-month="${m}"><strong>${this._fmt(first,{month:"long"})}</strong><div class="monthdays">`;
+    const todayKey=this._dateKey(new Date());
+    const selected=new Date(this._selectedDate+"T12:00:00");
+    for(let m=0;m<12;m++){
+      const first=new Date(d.getFullYear(),m,1), days=new Date(d.getFullYear(),m+1,0).getDate(), offset=(first.getDay()+6)%7;
+      let eventDays=0, eventDots="";
+      for(let day=1;day<=days;day++){
+        const key=this._dateKey(new Date(d.getFullYear(),m,day));
+        const dayEvents=this._eventsForDay(key);
+        if(dayEvents.length){eventDays++;eventDots+=`<i class="monthdot" style="background:${this._safeColor(dayEvents[0].color)}"></i>`;}
+      }
+      out+=`<button class="monthbox ${selected.getFullYear()===d.getFullYear()&&selected.getMonth()===m?"monthselected":""}" data-month="${m}">
+        <div class="monthhead"><strong>${this._fmt(first,{month:"long"})}</strong><span class="monthcount">${eventDays} ${eventDays===1?"Tag":"Tage"}</span></div>
+        <div class="monthweek">${["M","D","M","D","F","S","S"].map(x=>`<span>${x}</span>`).join("")}</div>
+        <div class="monthdays">`;
       for(let i=0;i<offset;i++)out+="<span></span>";
-      for(let day=1;day<=days;day++){const key=this._dateKey(new Date(d.getFullYear(),m,day));out+=`<span class="${this._eventsForDay(key).length?"has":""}">${day}</span>`;}
-      out+="</div></button>";
-    } return out+"</div>";
+      for(let day=1;day<=days;day++){
+        const key=this._dateKey(new Date(d.getFullYear(),m,day)), has=this._eventsForDay(key).length>0;
+        out+=`<span class="${has?"has":""} ${key===todayKey?"monthtoday":""} ${key===this._selectedDate?"monthchosen":""}">${day}</span>`;
+      }
+      out+=`</div><div class="monthfoot">${eventDots||'<span class="monthnone">Keine Termine</span>'}</div></button>`;
+    }
+    return out+"</div>";
   }
   _renderDetails(key) {
     const ev=this._eventsForDay(key);
@@ -252,7 +322,113 @@ class BUCalendarGlassCardEditor extends HTMLElement {
       .toggle{display:flex;align-items:center;gap:8px;font-size:13px}
       .hint{font-size:11px;opacity:.65}
       @media(max-width:500px){.row{grid-template-columns:1fr}.cal{grid-template-columns:minmax(0,1fr) 70px}}
-    </style>
+    
+
+      /* BU visionOS-inspired spatial glass */
+      .shell{
+        position:relative; isolation:isolate; overflow:hidden;
+        background:
+          radial-gradient(ellipse at 18% -12%,rgba(255,255,255,.19),transparent 42%),
+          radial-gradient(ellipse at 94% 0%,rgba(122,169,255,.12),transparent 36%),
+          linear-gradient(145deg,rgba(42,48,59,.66),rgba(17,21,29,.76));
+        border:1px solid rgba(255,255,255,.23);
+        border-radius:28px;
+        box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05);
+        -webkit-backdrop-filter:blur(34px) saturate(155%);
+        backdrop-filter:blur(34px) saturate(155%);
+      }
+      .shell:before{
+        content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+        background:linear-gradient(118deg,rgba(255,255,255,.12),transparent 24%,transparent 72%,rgba(164,190,255,.07));
+      }
+      .shell:after{
+        content:"";position:absolute;left:8%;right:8%;top:0;height:1px;pointer-events:none;
+        background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+      }
+      .shell>*{position:relative}
+      .heading{color:rgba(255,255,255,.96);font-weight:650;letter-spacing:-.45px;text-shadow:0 1px 10px rgba(0,0,0,.18)}
+      .sub{color:rgba(235,241,250,.68)}
+      .btn{
+        color:rgba(255,255,255,.91);
+        border:1px solid rgba(255,255,255,.19);
+        border-radius:999px;
+        background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.055));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.12);
+        -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+        transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+      }
+      .btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.15);box-shadow:0 8px 22px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.2)}
+      .btn.active{
+        color:#fff;background:linear-gradient(145deg,rgba(104,166,255,.34),rgba(111,132,190,.19));
+        border-color:rgba(174,207,255,.52);box-shadow:0 0 0 1px rgba(160,198,255,.10),0 7px 22px rgba(54,111,205,.18),inset 0 1px 0 rgba(255,255,255,.22)
+      }
+      .period{color:rgba(255,255,255,.94);font-weight:620}
+      .dow{color:rgba(230,237,248,.62);font-weight:600;letter-spacing:.25px}
+      .day,.monthbox{
+        position:relative;overflow:hidden;
+        border:1px solid rgba(255,255,255,.14);
+        border-radius:19px;
+        background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.045));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.10);
+        -webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);
+        transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+      }
+      .day:hover,.monthbox:hover{
+        transform:translateY(-1px);border-color:rgba(255,255,255,.31);
+        background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.065));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.15)
+      }
+      .day.selected{
+        outline:none;border-color:rgba(151,194,255,.72);
+        background:linear-gradient(145deg,rgba(104,166,255,.25),rgba(117,143,201,.12));
+        box-shadow:0 0 0 1px rgba(151,194,255,.18),0 0 25px rgba(91,151,255,.15),inset 0 1px 0 rgba(255,255,255,.22)
+      }
+      .day.today .num{color:#d8eaff;text-shadow:0 0 12px rgba(130,185,255,.45)}
+      .num{color:rgba(255,255,255,.91);font-weight:600}
+      .dot{box-shadow:0 0 8px currentColor}
+      .mini{color:rgba(244,247,252,.86)}
+      .monthdays .has{color:#d4e7ff;text-shadow:0 0 8px rgba(130,185,255,.26)}
+      .details{border-top-color:rgba(255,255,255,.16)}
+      .detailtitle{color:rgba(255,255,255,.94)}
+      .event{
+        border:1px solid rgba(255,255,255,.13);border-radius:16px;
+        background:linear-gradient(120deg,rgba(255,255,255,.105),rgba(255,255,255,.045));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 5px 16px rgba(0,0,0,.09);
+        -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)
+      }
+      .eventname{color:rgba(255,255,255,.95)}
+      .meta,.empty{color:rgba(231,237,247,.66)}
+      @media(prefers-reduced-motion:reduce){.btn,.day,.monthbox{transition:none}}
+
+
+      /* BU visionOS Year Overview — floating monthly glass panels */
+      .yeargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;align-items:stretch}
+      .monthbox{
+        min-width:0;padding:14px 13px 11px;border-radius:22px;text-align:left;color:rgba(255,255,255,.92);
+        border:1px solid rgba(255,255,255,.19);
+        background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(0,0,0,.13);
+        -webkit-backdrop-filter:blur(24px) saturate(145%);backdrop-filter:blur(24px) saturate(145%);
+      }
+      .monthbox:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.36);background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.065));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 34px rgba(0,0,0,.18)}
+      .monthbox.monthselected{border-color:rgba(157,199,255,.62);box-shadow:0 0 0 1px rgba(157,199,255,.12),0 0 24px rgba(101,157,255,.13),inset 0 1px 0 rgba(255,255,255,.2)}
+      .monthhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+      .monthhead strong{font-size:14px;letter-spacing:.1px;margin:0;color:rgba(255,255,255,.96)}
+      .monthcount{font-size:9px;white-space:nowrap;color:rgba(226,236,250,.58);font-weight:600}
+      .monthweek,.monthdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+      .monthweek{margin-bottom:4px}
+      .monthweek span{font-size:8px;text-align:center;color:rgba(226,236,250,.42);font-weight:700}
+      .monthdays span{font-size:10px;text-align:center;line-height:1.55;padding:1px 0;border-radius:6px;color:rgba(255,255,255,.72);opacity:1}
+      .monthdays .has{color:#d8eaff;font-weight:750;background:rgba(122,177,255,.19);text-shadow:0 0 9px rgba(130,185,255,.32)}
+      .monthdays .monthtoday{outline:1px solid rgba(255,255,255,.58);color:#fff;background:rgba(255,255,255,.12)}
+      .monthdays .monthchosen{background:rgba(116,170,255,.42);color:#fff;box-shadow:0 0 10px rgba(116,170,255,.24)}
+      .monthfoot{display:flex;align-items:center;gap:4px;min-height:8px;margin-top:9px}
+      .monthdot{width:5px;height:5px;border-radius:50%;box-shadow:0 0 7px currentColor}
+      .monthnone{font-size:8px;color:rgba(226,236,250,.32)}
+      @media(max-width:900px){.yeargrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
+      @media(max-width:600px){.yeargrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.monthbox{padding:10px 8px;border-radius:17px}.monthhead strong{font-size:12px}.monthdays span{font-size:9px}}
+      @media(prefers-reduced-motion:reduce){.monthbox{transition:none}}
+</style>
     <div class="wrap">
       <div class="section">
         <h3>Allgemein</h3>

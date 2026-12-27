@@ -1,19 +1,15 @@
-# BU Calendar Glass Card — v1.1.0
+# BU Calendar Glass Card — v1.5.0
 
-## Visueller Card Editor erweitert
-- Kalendername und Entity-ID bearbeiten
-- Kalender einzeln aktivieren/deaktivieren
-- Individuelle Farbe je Kalender auswählen
-- Glas-Transparenz einstellen
-- Schriftgröße und Höhe der Tagesfelder einstellen
-- Animationen ein-/ausschalten
-- Terminbeschreibungen ein-/ausschalten
-- Standardansicht, Wochenstart und Aktualisierungsintervall
+## visionOS Jahresübersicht
+- Zwölf schwebende Monatskarten im Spatial-Glass-Stil
+- Ereignistage dezent hervorgehoben
+- Anzahl der Tage mit Terminen je Monat
+- Heute und ausgewähltes Datum visuell markiert
+- Responsive Anordnung: 4, 3 oder 2 Spalten
+- Klick auf einen Monat öffnet weiterhin die Monatsansicht
 
-## Installation
-1. Ersetze `bu-calendar-glass-card.js` unter `/config/www/`.
-2. Ressourcen-Eintrag `/local/bu-calendar-glass-card.js` unverändert lassen.
-3. Browser vollständig neu laden (`Cmd` + `Shift` + `R`).
-4. Karte bearbeiten und Einstellungen im visuellen Editor anpassen.
-
-Deine Kalender-Entity-IDs bleiben erhalten. Die bisherigen Werte werden als Standard übernommen.
+## Update
+1. ZIP entpacken.
+2. `bu-calendar-glass-card.js` unter `/config/www/` ersetzen.
+3. Ressourcen-Eintrag unverändert lassen.
+4. Browser mit `Cmd + Shift + R` neu laden.
