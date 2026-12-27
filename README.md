@@ -1,20 +1,14 @@
-# BU Calendar Glass Card
+# BU Calendar Glass Card — v1.0.1
 
-Erste Entwicklungsfassung (v1.0.0) einer Home-Assistant-Lovelace-Karte.
+Korrektur der ersten Version: Home Assistant kann den visuellen Editor jetzt über `getConfigElement()` erkennen.
 
-## Funktionen
-- Wochen-, Monats- und Jahresübersicht
-- Tagesauswahl mit Terminliste
-- Drei Kalender mit individuell einstellbaren Farben
-- Visueller Card Editor
-- Glasoptik / responsive Darstellung
+## Installation / Aktualisierung
+1. Ersetze die bisherige Datei `bu-calendar-glass-card.js` in `/config/www/` durch die Datei aus diesem ZIP.
+2. Prüfe unter **Einstellungen → Dashboards → Ressourcen**, dass `/local/bu-calendar-glass-card.js` als **JavaScript-Modul** eingetragen ist.
+3. Lade Home Assistant im Browser mit einem vollständigen Neuladen neu (Mac: `Cmd` + `Shift` + `R`).
+4. Öffne die Karte im Dashboard-Editor. Der visuelle Editor sollte nun verfügbar sein.
 
-## Installation zum Testen
-1. Lege `bu-calendar-glass-card.js` in deinem Home-Assistant-Verzeichnis unter `config/www/` ab.
-2. Öffne **Einstellungen → Dashboards → Ressourcen**.
-3. Füge `/local/bu-calendar-glass-card.js` als Ressource vom Typ **JavaScript-Modul** hinzu.
-4. Füge die Karte über „Manuell“ hinzu oder verwende:
-
+## Beispielkonfiguration
 ```yaml
 type: custom:bu-calendar-glass-card
 name: BU Calendar
@@ -33,7 +27,4 @@ calendars:
     color: "#a76bff"
 ```
 
-## Hinweise zu v1.0.0
-- Die Karte liest Termine über die Home-Assistant-WebSocket-Aktion `calendar/list_events`.
-- Es handelt sich um eine erste Testversion, noch nicht um eine HACS-Veröffentlichung.
-- Kalendertermine werden beim Laden und anschließend entsprechend dem eingestellten Aktualisierungsintervall abgerufen.
+Hinweis: Dies ist weiterhin eine Testversion. Vor einer HACS-Veröffentlichung sollten die Kalender-WebSocket-Abfragen und Editor-Funktionen noch auf der konkreten Home Assistant-Version getestet werden.

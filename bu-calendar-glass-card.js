@@ -17,6 +17,19 @@ const DEFAULT_CONFIG = {
 };
 
 class BUCalendarGlassCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("bu-calendar-glass-card-editor");
+  }
+  static getStubConfig() {
+    return {
+      type: "custom:bu-calendar-glass-card",
+      name: "BU Calendar",
+      default_view: "week",
+      week_start: "monday",
+      refresh_interval: 5,
+      calendars: DEFAULT_CONFIG.calendars.map(c => ({ ...c }))
+    };
+  }
   constructor() {
     super();
     this.attachShadow({mode:"open"});
